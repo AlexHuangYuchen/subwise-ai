@@ -14,6 +14,7 @@ from werkzeug.security import generate_password_hash
 
 import app as web
 import billing_dates
+import send_reminders
 from csv_import import parse_csv
 
 HEAD = 'service_name,plan_name,price,billing_cycle,next_payment\n'
@@ -68,6 +69,30 @@ class WebTests(unittest.TestCase):
         self.assertIn('已匯入 1 筆', self.post(a, '/import', file=(io.BytesIO(csv), 'x.csv')).text)
         self.assertIn('Netflix', a.get('/').text)
         self.assertNotIn('Netflix', b.get('/').text)
+
+    def test_subscription_lifecycle_and_ownership(self):
+        a, b = self.member('a@example.com'), self.member('b@example.com')
+        form = dict(service_name='Netflix', plan_name='標準', price='390', billing_cycle='monthly', next_payment='2099-01-05')
+        self.assertIn('訂閱新增成功', self.post(a, '/add', **form).text)
+        self.assertIn('有誤', self.post(a, '/add', **{**form, 'price': '-1'}).text)
+        self.assertIn('訂閱修改成功', self.post(a, '/edit/1', **{**form, 'price': '420'}).text)
+        self.assertIn('420', a.get('/').text)
+        # another member can neither open, cancel nor change it
+        self.assertEqual(b.get('/edit/1').status_code, 302)
+        self.assertIn('找不到', self.post(b, '/cancel/1', page='/add').text)
+        self.assertIn('已標記為取消', self.post(a, '/cancel/1', page='/add').text)
+        self.assertIn('已重新啟用', self.post(a, '/reactivate/1', page='/add').text)
+
+    def test_reminder_is_sent_once_and_failure_is_retried(self):
+        c = self.member('a@example.com')
+        due = (datetime.now(ZoneInfo('Asia/Taipei')).date() + timedelta(days=3)).isoformat()
+        self.post(c, '/add', service_name='Netflix', plan_name='A', price='390', billing_cycle='monthly', next_payment=due)
+        self.post(c, '/reminder-settings', page='/add', enabled='1')
+        with patch.object(send_reminders, 'DB_PATH', Path(web.DB_PATH)), patch.object(send_reminders, 'GMAIL_USER', 'x'), \
+                patch.object(send_reminders, 'GMAIL_PASSWORD', 'x'), patch('builtins.print'), \
+                patch.object(send_reminders, 'send_email', side_effect=[OSError(), None]) as send:
+            for _ in range(3): send_reminders.main()
+        self.assertEqual(send.call_count, 2)     # failed, sent, then skipped
 
     def test_import_is_all_or_nothing(self):
         a = self.member('a@example.com')

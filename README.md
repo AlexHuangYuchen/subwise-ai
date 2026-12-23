@@ -79,6 +79,12 @@ podman exec subwise python seed_demo.py
 powershell -ExecutionPolicy Bypass -File .\stop.ps1
 ```
 
+選用功能：在 `agent.env` 設定 Gmail 後，每天執行一次以下指令，會寄出 7、3、1 天內及當天的扣款提醒。系統不會自動排程。
+
+```powershell
+podman exec subwise python send_reminders.py
+```
+
 ## 4. 測試
 
 自動化測試（不需要模型）：
@@ -97,7 +103,7 @@ podman exec subwise python evaluation/run_eval.py --fresh
 
 ## 預期輸出
 
-- 自動化測試：`Ran 67 tests`、`OK`
+- 自動化測試：`Ran 69 tests`、`OK`
 - 輸入「我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案」：建議取消 Netflix 與 Disney+，剩餘月費 NT$880，下方有已驗證的方案表與執行追蹤。
 - 輸入「預算 500 元，ChatGPT 和 Google Drive 不能取消，請規劃」：說明必要服務需 NT$700，沒有可行方案。
 
