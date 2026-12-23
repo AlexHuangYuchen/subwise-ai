@@ -45,7 +45,8 @@ Copy-Item agent.env.example agent.env
 | `OLLAMA_MODEL` | `qwen3.5:4b` | 模型名稱；拒絕 cloud 標籤 |
 | `OLLAMA_TIMEOUT` | `180` | 單次呼叫逾時秒數 |
 | `OLLAMA_NUM_CTX` | `8192` | 上下文長度 |
-| `GMAIL_USER`、`GMAIL_APP_PASSWORD` | 空白 | 選用，Email 扣款提醒 |
+| `GMAIL_USER`、`GMAIL_APP_PASSWORD` | 空白 | 選用，Email 扣款提醒的寄件帳號與 Gmail 應用程式密碼 |
+| `REMINDER_HOUR` | `9` | 每天幾點開始自動寄提醒（臺北時間） |
 
 ## 3. 建置與執行
 
@@ -79,7 +80,14 @@ podman exec subwise python seed_demo.py
 powershell -ExecutionPolicy Bypass -File .\stop.ps1
 ```
 
-選用功能：在 `agent.env` 設定 Gmail 後，每天執行一次以下指令，會寄出 7、3、1 天內及當天的扣款提醒。系統不會自動排程。
+### Email 扣款提醒（選用）
+
+1. 在 `agent.env` 填入 `GMAIL_USER` 與 `GMAIL_APP_PASSWORD`，再重新執行 `start.ps1`。
+2. 用自己的 Email 註冊帳號，並在首頁按「開啟 Email 提醒」。
+
+容器執行期間，每天 9:00 起自動檢查，在扣款前 7、3、1 天與當天寄信。之後每小時再檢查一次，補寄失敗或錯過的提醒；已寄過的不會重複寄送。電腦或容器關閉時不會寄信。
+
+想立即檢查一次：
 
 ```powershell
 podman exec subwise python send_reminders.py
@@ -103,7 +111,7 @@ podman exec subwise python evaluation/run_eval.py --fresh
 
 ## 預期輸出
 
-- 自動化測試：`Ran 69 tests`、`OK`
+- 自動化測試：`Ran 74 tests`、`OK`
 - 輸入「我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案」：建議取消 Netflix 與 Disney+，剩餘月費 NT$880，下方有已驗證的方案表與執行追蹤。
 - 輸入「預算 500 元，ChatGPT 和 Google Drive 不能取消，請規劃」：說明必要服務需 NT$700，沒有可行方案。
 
