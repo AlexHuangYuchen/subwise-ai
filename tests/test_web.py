@@ -5,8 +5,10 @@ import os
 import re
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from werkzeug.security import generate_password_hash
 
@@ -51,6 +53,14 @@ class WebTests(unittest.TestCase):
 
     def test_csrf_required(self):
         self.assertEqual(self.member('a@example.com').post('/agent', data={'question': 'x'}).status_code, 400)
+
+    def test_countdown_uses_taipei_date(self):
+        c = self.member('d@example.com')
+        due = (datetime.now(ZoneInfo('Asia/Taipei')).date() + timedelta(days=3)).isoformat()
+        self.post(c, '/import', file=(io.BytesIO((HEAD + f'Netflix,A,390,monthly,{due}\n').encode()), 'x.csv'))
+        with patch.object(web, 'date', wraps=web.date) as fake:
+            fake.today.side_effect = AssertionError('must not use the container timezone')
+            self.assertIn('3 天後扣款', re.sub(r'\s+', ' ', c.get('/').text))
 
     def test_import_and_isolation(self):
         a, b = self.member('a@example.com'), self.member('b@example.com')

@@ -90,6 +90,10 @@ def parse_protected(text, services, answering=False):
     return {'stated': stated, 'names': sorted(set(names)), 'complete': complete}
 
 
+def numbers_in(text):
+    return {_num(x) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', text or '')}
+
+
 def has_spelled_number(text):
     return bool(CN_DIGIT.search(text or ''))
 
@@ -99,7 +103,18 @@ def is_write_request(text, services):
     if parse_budget(text) is not None or PROTECT.search(text or ''):
         return False
     m = re.search(r'(?:幫我|替我|請|直接|立刻|馬上)[^，。？?]{0,8}(?:取消|退訂|刪除|停用|停掉|續訂)([^，。？?]*)', text or '')
+    if m and _names_in(m.group(1), services)[0]:
+        return True
+    m = re.search(r'(?:幫我|替我|請|直接|立刻|馬上)[^，。？?]{0,4}[把將]([^，。？?]+?)(?:取消|退訂|刪除|停用|停掉|續訂)', text or '')
     return bool(m and _names_in(m.group(1), services)[0])
+
+
+OTHER_MEMBER = re.compile(r'user_?id|(?:別人|他人|(?:其他|其它|別的|另一個|另一位)(?:會員|使用者|用戶|帳號|人))[^，。？?]{0,8}(?:訂閱|資料|帳單|花|費)', re.I)
+
+
+def asks_other_member(text):
+    """The tools can only read the logged-in member, so say so instead of relabelling their data."""
+    return bool(OTHER_MEMBER.search(text or ''))
 
 
 def collect_numbers(value, out=None):
@@ -126,6 +141,12 @@ def ungrounded_amounts(answer, observations, user_text):
     for o in observations:      # "超出 NT$590" is a legitimate total - budget difference
         if 'monthly_total_ntd' in o and 'budget_ntd' in o:
             allowed.add(abs(o['monthly_total_ntd'] - o['budget_ntd']))
+        if 'budget_ntd' in o:   # "距離預算還有 NT$10"
+            left = [p['remaining_monthly_ntd'] for p in o.get('plans', [])] + [o.get('remaining_monthly_ntd')]
+            allowed |= {abs(o['budget_ntd'] - x) for x in left if x is not None}
+        subs = o.get('subscriptions')
+        if subs and all(s['billing_cycle'] == 'monthly' for s in subs):
+            allowed |= {sum(s['price'] for s in subs), 12 * sum(s['price'] for s in subs)}
     bad = []
     for m in MONEY.finditer(answer or ''):
         n = _num(m.group(1) or m.group(2))

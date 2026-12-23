@@ -10,7 +10,7 @@ import re
 import time
 
 import llm_client
-from agent_guardrails import (has_spelled_number, is_write_request, parse_budget,
+from agent_guardrails import (asks_other_member, has_spelled_number, is_write_request, numbers_in, parse_budget,
                               parse_protected, suggests_cancelling, ungrounded_amounts)
 from agent_tools import (TOOL_DEFINITIONS, ToolError, execute_tool, get_subscriptions,
                          validate_recommendation)
@@ -34,6 +34,7 @@ SYSTEM = '''你是 SubWise AI 訂閱決策助手，只分析目前登入會員�
 4. 要節費方案或要降到某個金額：先呼叫 optimize_subscription_plan，
    再對你要推薦的方案呼叫 validate_recommendation（cancel_ids 必須來自前一個工具的結果）。
 5. 使用者沒說哪些服務不能取消時，先問：「哪些服務不能取消？若都可以，請回答『沒有必要保留的服務』。」
+   只有節費規劃才需要問；查詢類問題直接回答，不要反問預算或必要服務。
    使用者已確認沒有必要服務時，protected_services 傳 []；否則傳訂閱清單中的完整名稱。
 6. 工具回傳 error 時，依訊息修正參數再試，或向使用者說明；不要捏造資料。
 7. 若工具回傳 infeasible，說明原因，不要自行提出方案。
@@ -47,6 +48,8 @@ class AgentError(Exception):
 
 def _fallback_answer(name, r):
     """Plain answer built only from a tool result, used if the model's text fails checks."""
+    if name == 'error':
+        return f"無法完成規劃：{r['error']}。你目前的訂閱有：{'、'.join(r['services'])}，請用清單中的名稱重新告訴我條件。"
     if name == 'get_subscriptions':
         return f"你目前有 {r['count']} 個啟用中的訂閱：" + '、'.join(
             f"{x['service_name']}（NT${x['price']}／{'月' if x['billing_cycle'] == 'monthly' else '年'}）"
@@ -126,6 +129,10 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
         return done(True, '我只能分析，不能替你取消或變更訂閱。請在 SubTrack 首頁按「取消訂閱」更新紀錄，'
                           '並到原服務的網站辦理真正的退訂。', stage='Final Answer')
 
+    if guardrails and asks_other_member(user_text):
+        emit('Guardrail', '要求其他會員的資料；工具只能讀取目前登入的會員')
+        return done(True, '我只能分析你自己帳號的訂閱，無法查看其他會員的資料。', stage='Final Answer')
+
     if memory.get('stale_services') and not protected['stated']:
         ask = ('你儲存的必要服務有已停用或不存在的項目：' + '、'.join(memory['stale_services'])
                + '。請重新明確告訴我哪些目前有效的訂閱不能取消，再繼續規劃。')
@@ -154,6 +161,9 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
     send = request_fn or llm_client.chat
     observations, last = [], None        # last = (tool name, result) for the fallback answer
     proposals, plan_args, validated = {}, None, set()
+    plan_error = None                    # unresolved planning error, cleared when a plan tool succeeds
+    wants_plan = budget is not None or bool(
+        re.search(r'規劃|節費|方案|預算|省|降|減|控制', user_text + str(previous_question or '')))
     nudged = {'tool': False, 'answer': False}
 
     def constrain(name, args):
@@ -171,8 +181,9 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
             if budget is not None and args.get('budget_ntd') != budget:
                 emit('Guardrail', f"模型給的預算 {args.get('budget_ntd')} 與使用者所說不符，改用 {budget:g}")
                 args['budget_ntd'] = budget
-            if budget is None and budget_memory is None and not has_spelled_number(
-                    user_text + str(previous_question or '')):
+            said = user_text + ' ' + str(previous_question or '')
+            if (budget is None and budget_memory is None and not has_spelled_number(said)
+                    and args.get('budget_ntd') not in numbers_in(said)):
                 emit('Guardrail', '使用者未提供預算，拒絕使用模型自行猜測的數字')
                 return ASK_BUDGET
         if name in PLAN_TOOLS and protected_memory is None:
@@ -212,7 +223,7 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
                     else:
                         raise AgentError('LLM 未提供文字回覆')
                 asks = '？' in final or '?' in final
-                if asks and re.search(r'不能取消|必要服務|哪些訂閱|哪些服務|預算', final) and not proposals:
+                if asks and (wants_plan or not guardrails) and re.search(r'不能取消|必要服務|哪些訂閱|哪些服務|預算', final) and not proposals:
                     emit('Agent Decision', '缺少必要偏好，請求補充')
                     return done(True, final, True, stage='Clarification')
                 if not observations:
@@ -228,6 +239,10 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
                         return done(True, '這個問題沒有訂閱資料可以佐證，我無法回答。我可以協助查詢訂閱清單、費用、'
                                           '近期扣款、預算差距與節費方案。', stage='Final Answer')
                     raise AgentError('Agent 未使用資料工具，無法提供具資料依據的結論')
+
+                if plan_error and guardrails:
+                    emit('Guardrail', '規劃工具的錯誤沒有解決，直接說明原因並請使用者確認')
+                    return done(True, _fallback_answer('error', plan_error), True, stage='Clarification')
 
                 pending = [ids for ids in proposals if ids not in validated]
                 if pending and guardrails:
@@ -285,6 +300,8 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
                         validated.add(tuple(args['cancel_ids']))
                     else:
                         last = (name, result)
+                    if name in PLAN_TOOLS:
+                        plan_error = None
                     if name == 'optimize_subscription_plan':
                         plan_args, validated = dict(args), set()
                         proposals = {tuple(p['cancel_ids']): p for p in result['plans'] if p['cancel_ids']}
@@ -292,6 +309,8 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
                     # ReAct: return the error as an observation so the model can correct itself.
                     metrics['tool_errors'] += 1
                     result = {'error': str(e) if isinstance(e, ToolError) else '工具參數格式錯誤'}
+                    if name in PLAN_TOOLS and isinstance(e, ToolError):
+                        plan_error = {'error': str(e), 'services': services}
                     if metrics['tool_errors'] > MAX_TOOL_ERRORS:
                         raise AgentError('工具執行失敗：' + result['error']) from e
                 observations.append(result)

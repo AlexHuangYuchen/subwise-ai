@@ -6,7 +6,8 @@ import re
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from flask import (
     Flask, render_template, request,
     redirect, url_for, session, flash
@@ -162,7 +163,8 @@ def home():
     yearly_total = monthly_total * 12
     
     # 計算每筆訂閱距離扣款日的天數
-    today = date.today()
+    # Containers run in UTC, so ask for Taipei's date explicitly.
+    today = datetime.now(ZoneInfo('Asia/Taipei')).date()
     payment_days = {}
 
     for item in subscriptions:

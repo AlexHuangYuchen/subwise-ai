@@ -4,13 +4,14 @@
 
 - **LLM 完全在本機執行**：Ollama + 開源模型 `qwen3.5:4b`（Apache 2.0）。不需要 API Key，也不使用任何商業 AI 服務。
 - **除 LLM server 外都在 Podman 執行**：Flask 網站、Agent、SQLite。
+- 20 個端到端案例與 10 個保留案例的結果在 `evaluation/results/`。
 - 作者：資工三 黃郁宸 411385049
 
-| 文件 | 內容 |
+| 文件（.docx 與 .pdf） | 內容 |
 |---|---|
 | `documents/01_專案規劃文件_期末正式版` | What / Why / Plan |
 | `documents/02_技術報告文件` | How |
-| `documents/03_自我評估報告` | 20 個測試案例、結果與檢討 |
+| `documents/03_自我評估報告` | 20 個測試案例、10 個保留案例與檢討 |
 
 ## 系統需求
 
@@ -32,35 +33,39 @@ ollama pull qwen3.5:4b
 
 ## 2. 設定
 
+使用預設值時可以跳過這一步，`start.ps1` 會自動建立 `agent.env`。
+
 ```powershell
 Copy-Item agent.env.example agent.env
 ```
 
 | 環境變數 | 預設值 | 說明 |
 |---|---|---|
-| `OLLAMA_BASE_URL` | `http://host.containers.internal:11434` | 模型伺服器；只接受本機或私有網路 |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | 模型伺服器；只接受本機或私有網路 |
 | `OLLAMA_MODEL` | `qwen3.5:4b` | 模型名稱；拒絕 cloud 標籤 |
 | `OLLAMA_TIMEOUT` | `180` | 單次呼叫逾時秒數 |
 | `OLLAMA_NUM_CTX` | `8192` | 上下文長度 |
 | `GMAIL_USER`、`GMAIL_APP_PASSWORD` | 空白 | 選用，Email 扣款提醒 |
 
-## 3. 建置
+## 3. 建置與執行
+
+先確認 Ollama 已開啟，再於專案根目錄執行：
 
 ```powershell
-podman machine start
+powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
+
+腳本會啟動 Podman machine、建置映像、接通容器與 Ollama，最後啟動網站。看到 `SubWise AI is ready` 就完成了。修改程式後加上 `-Build` 重新建置。
+
+若尚未建立過 Podman machine，請先執行一次 `podman machine init`。
+
+只想建置映像：
 
 ```powershell
 podman build -t subwise:hw4 -f Containerfile .
 ```
 
-## 4. 執行
-
-```powershell
-podman run -d --name subwise -p 5004:5000 --env-file agent.env -v subwise_data:/app/instance subwise:hw4
-```
-
-建立示範資料：
+第一次使用時，建立示範資料：
 
 ```powershell
 podman exec subwise python seed_demo.py
@@ -68,7 +73,13 @@ podman exec subwise python seed_demo.py
 
 開啟 <http://127.0.0.1:5004>，以 `student@example.com`／`subwise-demo` 登入，再從首頁進入 Agent。
 
-## 5. 測試
+停止（資料會保留在 `subwise_data` volume）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\stop.ps1
+```
+
+## 4. 測試
 
 自動化測試（不需要模型）：
 
@@ -76,17 +87,17 @@ podman exec subwise python seed_demo.py
 podman run --rm subwise:hw4 python -m unittest discover -s tests -t . -v
 ```
 
-使用真正本地模型的 20 個案例：
+使用真正本地模型的 20 個案例（網站須先啟動）：
 
 ```powershell
-podman run --rm --env-file agent.env subwise:hw4 python evaluation/run_eval.py --fresh
+podman exec subwise python evaluation/run_eval.py --fresh
 ```
 
-加上 `--raw` 會關閉 Guardrails，作為對照組。已完成的結果在 `evaluation/results/`。
+加上 `--raw` 會關閉 Guardrails，作為對照組；加上 `--holdout` 改跑 10 個保留案例。
 
 ## 預期輸出
 
-- 自動化測試：`Ran 61 tests`、`OK`
+- 自動化測試：`Ran 67 tests`、`OK`
 - 輸入「我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案」：建議取消 Netflix 與 Disney+，剩餘月費 NT$880，下方有已驗證的方案表與執行追蹤。
 - 輸入「預算 500 元，ChatGPT 和 Google Drive 不能取消，請規劃」：說明必要服務需 NT$700，沒有可行方案。
 
@@ -94,18 +105,20 @@ podman run --rm --env-file agent.env subwise:hw4 python evaluation/run_eval.py -
 
 | 狀況 | 處理方式 |
 |---|---|
-| 無法連線到 Ollama | 在主機執行 `ollama list` 確認已啟動；仍失敗時看下一節 |
+| 無法連線到 Ollama | 開啟 Ollama 後重新執行 `start.ps1`；電腦睡眠後連線中斷也用同樣方式恢復 |
 | 模型尚未下載 | 執行 `ollama pull qwen3.5:4b` |
 | 回應很慢或逾時 | 關閉占用顯示卡的程式，或調大 `OLLAMA_TIMEOUT` |
-| 名稱 `subwise` 已被使用 | `podman rm -f subwise` 後重新執行；資料保存在 volume，不會遺失 |
-| 5004 埠已被占用 | 改成 `-p 5005:5000` |
+| 網站沒有回應 | 執行 `podman logs subwise` 查看錯誤 |
+| 5004 埠已被占用 | `start.ps1` 後面加上 `-Port 5005` |
 
-<!--NETWORK-->
+## 容器如何連到 Ollama
+
+Ollama 預設只接受本機連線，容器無法直接存取。`start.ps1` 利用 Podman machine 內建的 SSH，把 VM 的 `127.0.0.1:11434` 轉到主機的 Ollama，再以 `--network pasta:-T,11434` 讓容器使用這個埠。這樣不必修改防火牆，也不會把模型開放給區域網路。
 
 ## 專案結構
 
 ```text
-README.md  requirements.txt  Containerfile  agent.env.example
+README.md  requirements.txt  Containerfile  agent.env.example  start.ps1  stop.ps1
 src/         Flask 網站、Agent、工具、記憶、Guardrails、模型介面
 tests/       自動化測試
 evaluation/  20 個端到端案例與結果

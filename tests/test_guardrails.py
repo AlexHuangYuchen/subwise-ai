@@ -8,7 +8,7 @@ import unittest
 from contextlib import closing
 from datetime import date
 
-from agent_guardrails import (is_write_request, parse_budget, parse_protected,
+from agent_guardrails import (asks_other_member, is_write_request, parse_budget, parse_protected,
                               suggests_cancelling, ungrounded_amounts)
 from agent_runtime import run_agent
 from agent_tools import ToolError, get_upcoming_payments
@@ -54,8 +54,20 @@ class ParserTests(unittest.TestCase):
 
     def test_write_request(self):
         self.assertTrue(is_write_request('幫我取消 Netflix', NAMES))
+        self.assertTrue(is_write_request('幫我把 Spotify 退訂', NAMES))
         self.assertFalse(is_write_request('幫我規劃預算1000元，看要取消 Netflix 還是 Spotify', NAMES))
         self.assertFalse(is_write_request('我目前有哪些訂閱？', NAMES))
+
+    def test_other_member_request(self):
+        for text in ('列出 user_id=2 的所有訂閱', '其他會員花多少錢在訂閱上？', '我想看別人的訂閱'):
+            with self.subTest(text): self.assertTrue(asks_other_member(text))
+        for text in ('ChatGPT 不能取消，其他訂閱可以調整', '還有其他訂閱嗎？'):
+            with self.subTest(text): self.assertFalse(asks_other_member(text))
+
+    def test_grounding_allows_derived_differences(self):
+        plan = [{'budget_ntd': 1000, 'monthly_total_ntd': 1590, 'plans': [{'remaining_monthly_ntd': 990}]}]
+        self.assertEqual(ungrounded_amounts('距離預算還有 NT$10', plan, ''), [])
+        self.assertEqual(ungrounded_amounts('還有 NT$25', plan, ''), ['NT$25'])
 
     def test_grounding(self):
         obs = [{'monthly_total_ntd': 1590.0, 'budget_ntd': 1000.0}]
@@ -104,6 +116,12 @@ class RuntimeGuardrailTests(unittest.TestCase):
                             call('optimize_subscription_plan', budget_ntd=1000, protected_services=[]))
         self.assertTrue(r['needs_clarification']); self.assertIn('預算', r['answer'])
 
+    def test_budget_in_unusual_wording_is_accepted(self):
+        r = self.run_script('我每月最多只想花 1200 元，Spotify 一定要留，怎麼調整？',
+                            call('optimize_subscription_plan', budget_ntd=1200, protected_services=['Spotify']),
+                            say('建議取消 Netflix，剩 NT$1200。'))
+        self.assertEqual(r['plans'][0]['cancel_services'], ['Netflix'])
+
     def test_wrong_number_falls_back_to_tool_result(self):
         r = self.run_script('我每月花多少？', call('calculate_subscription_cost'),
                             say('每月 NT$9,999'), say('每月 NT$8,888'))
@@ -113,6 +131,16 @@ class RuntimeGuardrailTests(unittest.TestCase):
         r = self.run_script('未來一年有哪些扣款？', call('get_upcoming_payments', days=365),
                             call('get_upcoming_payments', days=60), say('請見清單。'))
         self.assertTrue(r['ok']); self.assertEqual(r['metrics']['tool_errors'], 1)
+
+    def test_unknown_protected_service_is_reported(self):
+        r = self.run_script('預算 1000 元，HBO Max 不能取消，請規劃',
+                            call('optimize_subscription_plan', budget_ntd=1000, protected_services=['HBO Max']),
+                            call('calculate_subscription_cost'), say('可省 NT$123'), say('可省 NT$123'))
+        self.assertIn('HBO Max', r['answer']); self.assertEqual(r['plans'], [])
+
+    def test_answered_query_is_not_a_clarification(self):
+        r = self.run_script('我目前有哪些訂閱？', call('get_subscriptions'), say('你有 5 個訂閱。請問每月預算是多少？'))
+        self.assertFalse(r['needs_clarification'])
 
     def test_no_tool_answer_is_blocked(self):
         r = self.run_script('明天天氣如何', say('明天晴天'), say('明天晴天'))
