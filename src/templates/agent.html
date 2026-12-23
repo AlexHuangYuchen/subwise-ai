@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SubWise AI Agent</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+<style>main{max-width:900px;margin:40px auto;padding:20px}.swbox{background:white;border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:0 3px 18px #0001}.swfield{width:100%;padding:14px;border:1px solid #cad0dc;border-radius:8px;box-sizing:border-box}.swbutton{background:#243e69;color:white;padding:12px 22px;border:0;border-radius:8px;margin-top:12px;cursor:pointer}.swtrace{width:100%;border-collapse:collapse}.swtrace td,.swtrace th{padding:10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top;overflow-wrap:anywhere}.swtrace td:nth-child(1),.swtrace th:nth-child(1){width:52px;min-width:52px}.swtrace td:nth-child(2),.swtrace th:nth-child(2){width:155px;min-width:155px;word-break:normal}.swtrace td:last-child{white-space:pre-wrap}.swerror{color:#a12626}.swanswer{white-space:pre-wrap}</style></head>
+<body><main><div class="swbox"><h1>SubWise AI｜訂閱分析 Agent</h1><p>訂閱查詢、費用分析、近期扣款、預算規劃與方案驗證；不會修改或取消任何訂閱。</p>
+<p>本地開源模型：<strong>{{ llm.model or '設定錯誤' }}</strong>　<span class="{% if not llm.ok %}swerror{% endif %}">{{ llm.message }}</span></p>
+{% if preferences %}<div style="background:#f0f4fa;padding:12px 16px;border-radius:10px;margin:14px 0">
+<strong>你的長期偏好（SQLite）</strong>
+<p>月預算：{% if preferences.budget_ntd is not none %}NT${{ preferences.budget_ntd|int }}{% else %}未儲存{% endif %}；必要服務：{% if not preferences.protected_confirmed %}尚未確認{% elif preferences.protected_services %}{{ preferences.protected_services|join('、') }}{% else %}沒有{% endif %}</p>
+<small>指令範例：「記住我的每月預算是1000元」、「記住 ChatGPT 和 Google Drive 不能取消」、「查看我的偏好」、「忘記 ChatGPT 不能取消」。只有明確的記憶指令會修改偏好。</small>
+</div>{% endif %}
+<p><a href="{{ url_for('home') }}">← 返回 SubTrack 訂閱總覽</a></p>
+<form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="question">輸入問題</label><textarea class="swfield" id="question" name="question" rows="3" maxlength="1000" required placeholder="例如：我想把月費降到 1000 元，但 AI 工具不能取消，請比較方案。"></textarea>
+<button class="swbutton" type="submit">交給 Agent 分析</button></form>
+<script>document.querySelector('form').addEventListener('submit',e=>{const b=e.target.querySelector('button');b.disabled=true;b.textContent='本地模型分析中，請稍候…'})</script></div>
+{% if result %}<div class="swbox"><h2>Agent 最終結果</h2><div class="swanswer {% if not result.ok %}swerror{% endif %}">{{ result.answer }}</div>
+{% if result.plans %}<h3>已通過程式驗證的方案</h3>
+<table class="swtrace swplans"><thead><tr><th>方案</th><th>取消</th><th>每月節省</th><th>剩餘月費</th></tr></thead><tbody>
+{% for p in result.plans %}<tr><td>{{ loop.index }}</td><td>{{ p.cancel_services|join('、') }}</td><td>NT${{ '%g'|format(p.monthly_savings_ntd) }}</td><td>NT${{ '%g'|format(p.remaining_monthly_ntd) }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}</div>
+<div class="swbox"><h2>執行追蹤</h2><p>以下僅記錄外部可觀察的決策與工具執行，不顯示模型內部思考。{% if result.metrics %}LLM 呼叫 {{ result.metrics.llm_calls }} 次、工具呼叫 {{ result.metrics.tool_calls }} 次、耗時 {{ result.metrics.latency_s }} 秒。{% endif %}</p>
+<table class="swtrace"><thead><tr><th>Step</th><th>Event</th><th>Detail</th></tr></thead><tbody>
+{% for event in result.trace %}<tr><td>{{ event.step }}</td><td>{{ event.stage }}</td><td>{{ event.detail }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+</main></body></html>

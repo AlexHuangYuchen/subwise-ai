@@ -1,0 +1,79 @@
+"""Flask integration: login wall, CSRF, CSV import and member isolation."""
+import tests.context  # noqa: F401
+import io
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from werkzeug.security import generate_password_hash
+
+import app as web
+import billing_dates
+from csv_import import parse_csv
+
+HEAD = 'service_name,plan_name,price,billing_cycle,next_payment\n'
+
+
+class WebTests(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        db = os.path.join(self.t.name, 'subscriptions.db')
+        self.patches = [patch.object(web, 'DB_PATH', db), patch.object(billing_dates, 'DB_PATH', Path(db)),
+                        patch.object(web.app, 'instance_path', self.t.name),
+                        # cheap hash: these tests check routing, not password strength
+                        patch.object(web, 'generate_password_hash',
+                                     lambda p: generate_password_hash(p, 'pbkdf2:sha256:1')),
+                        patch.dict(os.environ, {'OLLAMA_BASE_URL': 'http://127.0.0.1:9'})]
+        for p in self.patches: p.start()
+        web.init_db()
+
+    def tearDown(self):
+        for p in self.patches: p.stop()
+        self.t.cleanup()
+
+    def post(self, c, url, page=None, **data):
+        token = re.search(r'name="csrf_token"\s+value="([^"]+)"', c.get(page or url).text).group(1)
+        return c.post(url, data={'csrf_token': token, **data}, follow_redirects=True)
+
+    def member(self, email):
+        c = web.app.test_client()
+        self.post(c, '/register', username='測試', email=email, password='test-only-pass')
+        self.post(c, '/login', email=email, password='test-only-pass')
+        return c
+
+    def test_login_required(self):
+        c = web.app.test_client()
+        for url in ('/', '/agent', '/import', '/add'):
+            self.assertIn('/login', c.get(url).headers['Location'])
+
+    def test_csrf_required(self):
+        self.assertEqual(self.member('a@example.com').post('/agent', data={'question': 'x'}).status_code, 400)
+
+    def test_import_and_isolation(self):
+        a, b = self.member('a@example.com'), self.member('b@example.com')
+        csv = (HEAD + 'Netflix,標準,390,monthly,2099-01-05\n').encode()
+        self.assertIn('已匯入 1 筆', self.post(a, '/import', file=(io.BytesIO(csv), 'x.csv')).text)
+        self.assertIn('Netflix', a.get('/').text)
+        self.assertNotIn('Netflix', b.get('/').text)
+
+    def test_import_is_all_or_nothing(self):
+        a = self.member('a@example.com')
+        csv = (HEAD + 'Good,P,1,monthly,2099-01-05\nBad,P,-5,weekly,2099-13-01\n').encode()
+        self.assertIn('第 3 行', self.post(a, '/import', file=(io.BytesIO(csv), 'x.csv')).text)
+        self.assertNotIn('Good', a.get('/').text)
+
+    def test_csv_validation(self):
+        self.assertIn('缺少欄位', parse_csv(b'a,b\n1,2\n')[1][0])
+        self.assertIn('UTF-8', parse_csv('服務'.encode('big5'))[1][0])
+        self.assertTrue(parse_csv(HEAD.encode())[1])
+
+    def test_agent_page_reports_model_offline(self):
+        a = self.member('a@example.com')
+        self.assertIn('無法連線到 Ollama', a.get('/agent').text)
+        self.assertIn('無法連線到本地模型伺服器', self.post(a, '/agent', question='我每月花多少？').text)
+
+
+if __name__ == '__main__': unittest.main()

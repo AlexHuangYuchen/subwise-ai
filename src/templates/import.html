@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>匯入 CSV | SubTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+<div class="auth-card">
+    <h1>匯入 CSV</h1>
+    <p>檔案需為 UTF-8，第一列為欄位名稱。任何一行有錯，整批都不會寫入。</p>
+    {% if errors %}
+        <div style="background:#fdecec;color:#8a1f1f;padding:12px;border-radius:8px;text-align:left">
+        {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+        </div>
+    {% endif %}
+    <pre style="text-align:left;overflow-x:auto;background:#f0f4fa;padding:12px;border-radius:8px">service_name,plan_name,price,billing_cycle,next_payment
+Netflix,標準方案,390,monthly,2027-01-05
+iCloud+,50GB,360,yearly,2027-03-01</pre>
+    <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="file">選擇檔案</label>
+        <input id="file" type="file" name="file" accept=".csv" required>
+        <button type="submit">匯入</button>
+    </form>
+    <p><a href="{{ url_for('home') }}">返回首頁</a></p>
+</div>
+</body>
+</html>

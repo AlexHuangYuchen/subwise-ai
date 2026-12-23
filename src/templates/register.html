@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>註冊 | SubTrack</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+
+    <div class="auth-card">
+        <h1>SubTrack</h1>
+        <p>建立帳號，開始管理你的訂閱</p>
+
+        {% for category, message in
+           get_flashed_messages(with_categories=true) %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>使用者名稱</label>
+            <input type="text" name="username"
+                   maxlength="50" required>
+
+            <label>Email</label>
+            <input type="email" name="email" required>
+
+            <label>密碼</label>
+            <input type="password" name="password"
+                   minlength="8" required>
+
+            <button type="submit">建立帳號</button>
+        </form>
+
+        <p>已經有帳號？
+            <a href="{{ url_for('login') }}">登入</a>
+        </p>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>新增訂閱 | SubTrack</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="auth-page">
+
+<div class="auth-card">
+    <h1>新增訂閱</h1>
+    <p>記錄你的訂閱服務</p>
+
+    {% for category, message in
+       get_flashed_messages(with_categories=true) %}
+        <div class="message {{ category }}">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label>訂閱平台名稱</label>
+        <input type="text" name="service_name"
+               placeholder="例如：Netflix" required>
+
+        <label>訂閱方案</label>
+        <input type="text" name="plan_name"
+               placeholder="例如：標準方案" required>
+
+        <label>實際扣款金額（NT$）</label>
+        <input type="number" name="price"
+               min="0" max="10000000" step="1" required>
+
+        <label>付款週期</label>
+        <select name="billing_cycle" required>
+            <option value="monthly">每月</option>
+            <option value="yearly">每年</option>
+        </select>
+
+        <label>下次扣款日期</label>
+        <input type="date" name="next_payment" required>
+
+        <button type="submit">新增訂閱</button>
+    </form>
+
+    <p>
+        <a href="{{ url_for('home') }}">返回首頁</a>
+    </p>
+</div>
+
+</body>
+</html>
+
