@@ -4,14 +4,15 @@
 
 - **LLM 完全在本機執行**：Ollama + 開源模型 `qwen3.5:4b`（Apache 2.0）。不需要 API Key，也不使用任何商業 AI 服務。
 - **除 LLM server 外都在 Podman 執行**：Flask 網站、Agent、SQLite。
-- 20 個端到端案例與 10 個保留案例的結果在 `evaluation/results/`。
+- 可以接著討論已完成的方案，例如「Disney+ 也要留」或「預算改成 1300 元」，Agent 會沿用原本的條件重新規劃。
+- 20 個端到端案例、10 個保留案例與 10 個接續討論案例的結果在 `evaluation/results/`。
 - 作者：資工三 黃郁宸 411385049
 
 | 文件（.docx 與 .pdf） | 內容 |
 |---|---|
-| `documents/01_專案規劃文件_期末正式版` | What / Why / Plan |
+| `documents/01_專案規劃文件` | What / Why / Plan |
 | `documents/02_技術報告文件` | How |
-| `documents/03_自我評估報告` | 20 個測試案例、10 個保留案例與檢討 |
+| `documents/03_自我評估報告` | 20 個測試案例、10 個保留案例、10 個接續討論案例與檢討 |
 
 ## 系統需求
 
@@ -107,13 +108,14 @@ podman run --rm subwise:hw4 python -m unittest discover -s tests -t . -v
 podman exec subwise python evaluation/run_eval.py --fresh
 ```
 
-加上 `--raw` 會關閉 Guardrails，作為對照組；加上 `--holdout` 改跑 10 個保留案例。
+加上 `--raw` 會關閉 Guardrails，作為對照組；加上 `--holdout` 改跑 10 個保留案例；加上 `--followup` 改跑 10 個接續討論案例。
 
 ## 預期輸出
 
-- 自動化測試：`Ran 74 tests`、`OK`
+- 自動化測試：`Ran 85 tests`、`OK`
 - 輸入「我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案」：建議取消 Netflix 與 Disney+，剩餘月費 NT$880，下方有已驗證的方案表與執行追蹤。
 - 輸入「預算 500 元，ChatGPT 和 Google Drive 不能取消，請規劃」：說明必要服務需 NT$700，沒有可行方案。
+- 完成第一個方案後接著輸入「預算改成 1300 元」：沿用 ChatGPT 與 Google Drive，建議取消 Disney+，剩餘月費 NT$1,270。
 
 ## 除錯建議
 
@@ -135,7 +137,7 @@ Ollama 預設只接受本機連線，容器無法直接存取。`start.ps1` 利�
 README.md  requirements.txt  Containerfile  agent.env.example  start.ps1  stop.ps1
 src/         Flask 網站、Agent、工具、記憶、Guardrails、模型介面
 tests/       自動化測試
-evaluation/  20 個端到端案例與結果
+evaluation/  端到端案例與結果
 documents/   規劃文件、技術報告、自我評估報告
 ```
 

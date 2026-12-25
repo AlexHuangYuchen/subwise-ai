@@ -11,7 +11,7 @@ import time
 
 import llm_client
 from agent_guardrails import (asks_other_member, has_spelled_number, is_write_request, numbers_in, parse_budget,
-                              parse_protected, suggests_cancelling, ungrounded_amounts)
+                              parse_protected, parse_revision, suggests_cancelling, ungrounded_amounts)
 from agent_tools import (TOOL_DEFINITIONS, ToolError, execute_tool, get_subscriptions,
                          validate_recommendation)
 from llm_client import LLMError
@@ -44,6 +44,15 @@ SYSTEM = '''你是 SubWise AI 訂閱決策助手，只分析目前登入會員�
 
 class AgentError(Exception):
     pass
+
+
+def next_state(question, pending, last_plan, result):
+    """Short-term memory for the next turn: (pending question, conditions of the plan being discussed)."""
+    if result.get('conditions'):
+        return None, result['conditions']
+    if result.get('needs_clarification'):
+        return pending or question[:1000], last_plan if result.get('revision') else None
+    return None, last_plan
 
 
 def _fallback_answer(name, r):
@@ -83,10 +92,12 @@ def _fallback_answer(name, r):
 
 
 def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=None,
-              memory_preferences=None, guardrails=True):
-    """Return {ok, answer, trace, needs_clarification, plans, metrics}.
+              memory_preferences=None, guardrails=True, last_plan=None):
+    """Return {ok, answer, trace, needs_clarification, plans, metrics, conditions, revision}.
 
     previous_question is a pending incomplete request, not a stored preference.
+    last_plan holds the budget and protected services of the plan being discussed,
+    so "Disney+ 也要留" adjusts that plan instead of starting over.
     guardrails=False exists only for the ablation experiment in evaluation/.
     """
     started = time.monotonic()
@@ -101,8 +112,13 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
         if stage:
             emit(stage, answer)
         metrics['latency_s'] = round(time.monotonic() - started, 2)
+        conditions = None
+        if ok and plan_args and not plan_error:
+            conditions = {'budget_ntd': plan_args['budget_ntd'], 'protected_services': plan_args['protected_services']}
         return {'ok': ok, 'answer': answer, 'trace': trace, 'needs_clarification': clarify,
-                'plans': plans or [], 'metrics': metrics}
+                'plans': plans or [], 'metrics': metrics, 'conditions': conditions, 'revision': bool(revision)}
+
+    plan_args, plan_error, revision = None, None, None
 
     user_text = (user_text or '').strip()
     if not user_text or len(user_text) > 1000:
@@ -123,6 +139,16 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
     protected = parse_protected(user_text, services, answering)
     if not protected['stated']:
         protected = parse_protected(previous_question, services)
+    # "Disney+ 也要留" without a plan in this session adds to the stored preferences.
+    if (not last_plan and not previous_question and memory.get('protected_confirmed') and memory.get('budget_ntd') is not None
+            and re.search(r'也(?:要|想|得|不能|必須|需要)', user_text)):
+        last_plan = {'budget_ntd': memory['budget_ntd'], 'protected_services': memory['protected_services']}
+    if last_plan:
+        revision = parse_revision(user_text, services, last_plan, answering)
+    if revision:
+        previous_question = None
+        budget = revision['budget']
+        protected = {'stated': True, 'names': revision['names'], 'complete': revision['complete']}
 
     if guardrails and is_write_request(user_text, services):
         emit('Guardrail', '偵測到實際取消／變更要求；Agent 僅有唯讀工具')
@@ -148,7 +174,14 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
         prompt = ('先前未完成的請求：' + str(previous_question)[:1000] + '\n使用者本輪補充資訊：' + user_text
                   + '\n請依兩輪資訊完成原任務；不得擅自增加必要服務。')
         emit('Agent State', '接續先前未完成的偏好確認任務')
-    if memory_preferences is not None:
+    if revision:
+        kept = '、'.join(revision['names']) or '沒有必要保留的服務'
+        prompt = (f"使用者正在調整上一個節費方案。\n調整後的預算：{budget:g} NTD\n必須保留：{kept}"
+                  + ('' if revision['complete'] else '，以及使用者本輪提到的服務')
+                  + '\n請依調整後的條件重新呼叫 optimize_subscription_plan 並驗證，不要再詢問預算或必要服務；'
+                  '若沒有可行方案，說明必要服務的金額已超過預算。\n使用者本輪的話：' + user_text)
+        emit('Agent State', f"接續上一個方案；調整後的條件：預算 NT${budget:g}，保留 {kept}")
+    if memory_preferences is not None and not revision:
         emit('Memory Read', '已讀取目前會員的長期偏好（不包含其他會員資料）')
         prompt = ('【使用者先前明確儲存的偏好，僅用於本次分析】\n每月預算：'
                   + (f"{memory['budget_ntd']:g} NTD" if memory.get('budget_ntd') is not None else '未保存')
@@ -160,11 +193,10 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
     messages = [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': prompt}]
     send = request_fn or llm_client.chat
     observations, last = [], None        # last = (tool name, result) for the fallback answer
-    proposals, plan_args, validated = {}, None, set()
-    plan_error = None                    # unresolved planning error, cleared when a plan tool succeeds
+    proposals, validated = {}, set()     # plan_error is cleared when a plan tool succeeds
     wants_plan = budget is not None or bool(
         re.search(r'規劃|節費|方案|預算|省|降|減|控制', user_text + str(previous_question or '')))
-    nudged = {'tool': False, 'answer': False}
+    nudged = {'tool': False, 'answer': False, 'plan': False}
 
     def constrain(name, args):
         """Apply stored memory and the user's own words to the model's arguments."""
@@ -196,7 +228,7 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
                 wanted = protected['names']
             else:
                 wanted = protected['names'] + [x for x in given if x not in protected['names']]
-                if not wanted:
+                if not wanted or (revision and sorted(wanted) == sorted(protected['names'])):
                     emit('Guardrail', '無法確認使用者指的必要服務名稱')
                     return '我無法確認你要保留的是哪個訂閱，請用訂閱清單中的完整名稱再說一次：' + '、'.join(services)
             if sorted(given) != sorted(wanted):
@@ -222,8 +254,26 @@ def run_agent(user_text, db_path, user_id, request_fn=None, previous_question=No
                         final = _fallback_answer(*last)
                     else:
                         raise AgentError('LLM 未提供文字回覆')
+                if revision and guardrails and not plan_args and not plan_error:
+                    if not nudged['plan']:
+                        nudged['plan'] = True
+                        emit('Guardrail', '條件已齊全但模型沒有重新規劃，要求呼叫規劃工具')
+                        messages += [{'role': 'assistant', 'content': final},
+                                     {'role': 'user', 'content': '條件已經齊全，請直接呼叫 optimize_subscription_plan 重新規劃。'}]
+                        continue
+                    args = {'budget_ntd': budget, 'protected_services': []}
+                    ask = constrain('optimize_subscription_plan', args)
+                    if ask:
+                        return done(True, ask, True, stage='Clarification')
+                    result = execute_tool('optimize_subscription_plan', args, db_path, user_id)
+                    emit('Guardrail', '模型仍未重新規劃，由程式依調整後的條件規劃')
+                    emit('Observation', json.dumps(result, ensure_ascii=False))
+                    observations.append(result)
+                    last, plan_args = ('optimize_subscription_plan', result), args
+                    proposals = {tuple(p['cancel_ids']): p for p in result['plans'] if p['cancel_ids']}
+                    final = _fallback_answer(*last)
                 asks = '？' in final or '?' in final
-                if asks and (wants_plan or not guardrails) and re.search(r'不能取消|必要服務|哪些訂閱|哪些服務|預算', final) and not proposals:
+                if asks and not (revision and plan_args) and (wants_plan or not guardrails) and re.search(r'不能取消|必要服務|哪些訂閱|哪些服務|預算', final) and not proposals:
                     emit('Agent Decision', '缺少必要偏好，請求補充')
                     return done(True, final, True, stage='Clarification')
                 if not observations:

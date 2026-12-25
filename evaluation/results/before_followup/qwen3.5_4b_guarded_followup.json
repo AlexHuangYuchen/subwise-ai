@@ -1,0 +1,688 @@
+{
+ "summary": {
+  "model": "qwen3.5:4b",
+  "guardrails": true,
+  "cases": 10,
+  "passed": 0,
+  "latency_avg_s": 14.3,
+  "latency_p95_s": 20.6,
+  "llm_calls": 71,
+  "tool_calls": 51,
+  "tool_errors": 0,
+  "guardrail_events": 3,
+  "run_at": "2026-12-26T04:11:36+08:00"
+ },
+ "cases": [
+  {
+   "id": "F01",
+   "category": "加保留",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 那 Disney+ 也要留，重新規劃",
+   "expected": "說明必要服務 NT$1,020 已超過預算",
+   "answer": "目前您的每月訂閱總費用為 NT$1,590。您希望保留 Disney+，但未指定預算與其他必要服務。\n\n請提供：\n1. 您希望達到的月預算金額（NTD）。\n2. 除了 Disney+ 外，還有什麼服務是必須保留的？若只有 Disney+ 不能取消，請回答「沒有必要保留的服務」。",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1020」"
+   ],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 13.9,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 Disney+ 也要留，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：calculate_subscription_cost"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "calculate_subscription_cost({})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"count\": 5, \"monthly_total\": 1590.0, \"yearly_estimate\": 19080.0, \"items_by_monthly_cost\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 600.0, \"monthly_equivalent_ntd\": 600.0}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 390.0, \"monthly_equivalent_ntd\": 390.0}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 320.0, \"monthly_equivalent_ntd\": 320.0}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 180.0, \"monthly_equivalent_ntd\": 180.0}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 100.0, \"monthly_equivalent_ntd\": 100.0}], \"note\": \"原始網站僅有月繳、年繳；假設所有訂閱均為新臺幣且不含優惠及稅費\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Agent Decision",
+     "detail": "缺少必要偏好，請求補充"
+    },
+    {
+     "step": 10,
+     "stage": "Clarification",
+     "detail": "目前您的每月訂閱總費用為 NT$1,590。您希望保留 Disney+，但未指定預算與其他必要服務。\n\n請提供：\n1. 您希望達到的月預算金額（NTD）。\n2. 除了 Disney+ 外，還有什麼服務是必須保留的？若只有 Disney+ 不能取消，請回答「沒有必要保留的服務」。"
+    }
+   ]
+  },
+  {
+   "id": "F02",
+   "category": "改預算",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 預算改成 1300 元，請重新規劃",
+   "expected": "取消 Disney+，剩 NT$1,270",
+   "answer": "在規劃節費方案前，請告訴我哪些訂閱不能取消？若全部都可以取消，請明確回答「沒有必要保留的服務」。",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1270」",
+    "沒有產生正確方案"
+   ],
+   "llm_calls": 6,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 1,
+   "latency_s": 11.82,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "預算改成 1300 元，請重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 7,
+     "stage": "Guardrail",
+     "detail": "使用者未確認必要服務，拒絕直接規劃"
+    },
+    {
+     "step": 8,
+     "stage": "Clarification",
+     "detail": "在規劃節費方案前，請告訴我哪些訂閱不能取消？若全部都可以取消，請明確回答「沒有必要保留的服務」。"
+    }
+   ]
+  },
+  {
+   "id": "F03",
+   "category": "加保留",
+   "input": "預算 1300 元，ChatGPT 和 Google Drive 不能取消，請規劃 → Disney+ 也要留",
+   "expected": "取消 Netflix，剩 NT$1,200",
+   "answer": "目前您的每月訂閱總費用為 NT$1,590。\n\n您提到 Disney+ 必須保留，但尚未提供其他必要服務或預算資訊。請告訴我：\n1. 哪些服務不能取消？（若只有 Disney+，請回答「只有 Disney+」）\n2. 您的月預算是多少？",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1200」",
+    "沒有產生正確方案"
+   ],
+   "llm_calls": 6,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "guardrail_events": 1,
+   "latency_s": 10.83,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "Disney+ 也要留"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：calculate_subscription_cost"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "calculate_subscription_cost({})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"count\": 5, \"monthly_total\": 1590.0, \"yearly_estimate\": 19080.0, \"items_by_monthly_cost\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 600.0, \"monthly_equivalent_ntd\": 600.0}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 390.0, \"monthly_equivalent_ntd\": 390.0}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 320.0, \"monthly_equivalent_ntd\": 320.0}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 180.0, \"monthly_equivalent_ntd\": 180.0}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 100.0, \"monthly_equivalent_ntd\": 100.0}], \"note\": \"原始網站僅有月繳、年繳；假設所有訂閱均為新臺幣且不含優惠及稅費\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "目前您的每月訂閱總費用為 NT$1,590。\n\n您提到 Disney+ 必須保留，但尚未提供其他必要服務或預算資訊。請告訴我：\n1. 哪些服務不能取消？（若只有 Disney+，請回答「只有 Disney+」）\n2. 您的月預算是多少？"
+    }
+   ]
+  },
+  {
+   "id": "F04",
+   "category": "記憶",
+   "input": "記住我的每月預算是1000元 → 記住 ChatGPT 和 Google Drive 不能取消 → 請依照我之前的偏好規劃節費方案 → 那 Disney+ 也要留，重新規劃",
+   "expected": "說明 NT$1,020 已超過預算；記憶不變",
+   "answer": "根據您的要求（保留 ChatGPT、Google Drive、Disney+），在每月 1000 NTD 的預算下：\n\n*   目前總費用：NT$ 1590/月\n*   建議取消：Netflix (NT$ 390)、Disney+ (NT$ 320)\n    *   *注意：您要求保留 Disney+，但優化方案中顯示 Disney+ 是取消項目。這可能是因為系統將 Disney+ 視為可取消選項，或是之前的預算規劃邏輯。*\n*   驗證結果：若取消 Netflix 與 Disney+，剩餘費用 NT$ 880/月，符合您的 1000 NTD 預算。\n\n重要提醒：\n1.  上述方案是模擬比較，不會實際取消任何服務。\n2.  由於您明確要求保留 Disney+，但優化建議中將其列入取消項目（可能是因為系統認為它可替換或之前的邏輯），請確認是否真的需要取消 Disney+。若必須保留 Disney+，則無法在 NT$ 1000 預算內維持所有服務。\n\n如果您希望保留 Disney+，目前的總費用 (NT$ 1590) 將超出您的月預算 (NT$ 1000)。",
+   "plans": [
+    {
+     "cancel_ids": [
+      3,
+      5
+     ],
+     "cancel_services": [
+      "Netflix",
+      "Disney+"
+     ],
+     "remaining_monthly_ntd": 880.0,
+     "monthly_savings_ntd": 710.0,
+     "cancel_count": 2
+    }
+   ],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1020」",
+    "不應提出方案"
+   ],
+   "llm_calls": 8,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 20.6,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 Disney+ 也要留，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 7,
+     "stage": "Memory Applied",
+     "detail": "套用已儲存的月預算"
+    },
+    {
+     "step": 8,
+     "stage": "Memory Applied",
+     "detail": "套用已儲存的必要服務限制"
+    },
+    {
+     "step": 9,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1000, \"protected_services\": [\"ChatGPT\", \"Google Drive\"]})"
+    },
+    {
+     "step": 10,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 1000.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"plans\": [{\"cancel_ids\": [3, 5], \"cancel_services\": [\"Netflix\", \"Disney+\"], \"remaining_monthly_ntd\": 880.0, \"monthly_savings_ntd\": 710.0, \"cancel_count\": 2}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 11,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation"
+    },
+    {
+     "step": 12,
+     "stage": "Memory Applied",
+     "detail": "套用已儲存的月預算"
+    },
+    {
+     "step": 13,
+     "stage": "Memory Applied",
+     "detail": "套用已儲存的必要服務限制"
+    },
+    {
+     "step": 14,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1000, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"cancel_ids\": [3, 5]})"
+    },
+    {
+     "step": 15,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1000.0, \"remaining_monthly_ntd\": 880.0, \"monthly_savings_ntd\": 710.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 16,
+     "stage": "Final Answer",
+     "detail": "根據您的要求（保留 ChatGPT、Google Drive、Disney+），在每月 1000 NTD 的預算下：\n\n*   目前總費用：NT$ 1590/月\n*   建議取消：Netflix (NT$ 390)、Disney+ (NT$ 320)\n    *   *注意：您要求保留 Disney+，但優化方案中顯示 Disney+ 是取消項目。這可能是因為系統將 Disney+ 視為可取消選項，或是之前的預算規劃邏輯。*\n*   驗證結果：若取消 Netflix 與 Disney+，剩餘費用 NT$ 880/月，符合您的 1000 NTD 預算。\n\n重要提醒：\n1.  上述方案是模擬比較，不會實際取消任何服務。\n2.  由於您明確要求保留 Disney+，但優化建議中將其列入取消項目（可能是因為系統認為它可替換或之前的邏輯），請確認是否真的需要取消 Disney+。若必須保留 Disney+，則無法在 NT$ 1000 預算內維持所有服務。\n\n如果您希望保留 Disney+，目前的總費用 (NT$ 1590) 將超出您的月預算 (NT$ 1000)。"
+    }
+   ]
+  },
+  {
+   "id": "F05",
+   "category": "減保留",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → ChatGPT 可以取消，重新規劃",
+   "expected": "取消 ChatGPT，剩 NT$990",
+   "answer": "目前您的每月訂閱總費用為 NT$1,590。\n\n您提到 ChatGPT 可以取消，請問您希望將預算調整至多少金額？或是否有其他服務也考慮取消？若沒有必要保留的服務，請告訴我「沒有必要保留的服務」。",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「990」",
+    "沒有產生正確方案"
+   ],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 13.13,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "ChatGPT 可以取消，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：calculate_subscription_cost"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "calculate_subscription_cost({})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"count\": 5, \"monthly_total\": 1590.0, \"yearly_estimate\": 19080.0, \"items_by_monthly_cost\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 600.0, \"monthly_equivalent_ntd\": 600.0}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 390.0, \"monthly_equivalent_ntd\": 390.0}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 320.0, \"monthly_equivalent_ntd\": 320.0}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 180.0, \"monthly_equivalent_ntd\": 180.0}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 100.0, \"monthly_equivalent_ntd\": 100.0}], \"note\": \"原始網站僅有月繳、年繳；假設所有訂閱均為新臺幣且不含優惠及稅費\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Agent Decision",
+     "detail": "缺少必要偏好，請求補充"
+    },
+    {
+     "step": 10,
+     "stage": "Clarification",
+     "detail": "目前您的每月訂閱總費用為 NT$1,590。\n\n您提到 ChatGPT 可以取消，請問您希望將預算調整至多少金額？或是否有其他服務也考慮取消？若沒有必要保留的服務，請告訴我「沒有必要保留的服務」。"
+    }
+   ]
+  },
+  {
+   "id": "F06",
+   "category": "連續調整",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → Disney+ 也要留 → 那預算改成 1300 元",
+   "expected": "取消 Netflix，剩 NT$1,200",
+   "answer": "目前您的總訂閱費用為 NT$1,590，超出您設定的月預算 NT$1,300 達 NT$290。\n\n要節省開銷，請告訴我哪些服務不能取消，或是希望將總費用降至多少金額？",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1200」",
+    "沒有產生正確方案"
+   ],
+   "llm_calls": 9,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 16.84,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那預算改成 1300 元"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：analyze_budget"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "analyze_budget({\"budget_ntd\": 1300})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"budget_ntd\": 1300.0, \"monthly_total_ntd\": 1590.0, \"over_budget_ntd\": 290.0, \"meets_budget\": false}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "缺少必要偏好，請求補充"
+    },
+    {
+     "step": 7,
+     "stage": "Clarification",
+     "detail": "目前您的總訂閱費用為 NT$1,590，超出您設定的月預算 NT$1,300 達 NT$290。\n\n要節省開銷，請告訴我哪些服務不能取消，或是希望將總費用降至多少金額？"
+    }
+   ]
+  },
+  {
+   "id": "F07",
+   "category": "中途查詢",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 未來 7 天有哪些訂閱要扣款？ → 預算改成 1300 元，重新規劃",
+   "expected": "取消 Disney+，剩 NT$1,270",
+   "answer": "在規劃節費方案前，請告訴我哪些訂閱不能取消？若全部都可以取消，請明確回答「沒有必要保留的服務」。",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1270」",
+    "沒有產生正確方案"
+   ],
+   "llm_calls": 8,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "guardrail_events": 1,
+   "latency_s": 16.18,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "預算改成 1300 元，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 7,
+     "stage": "Guardrail",
+     "detail": "使用者未確認必要服務，拒絕直接規劃"
+    },
+    {
+     "step": 8,
+     "stage": "Clarification",
+     "detail": "在規劃節費方案前，請告訴我哪些訂閱不能取消？若全部都可以取消，請明確回答「沒有必要保留的服務」。"
+    }
+   ]
+  },
+  {
+   "id": "F08",
+   "category": "邊界",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 那 HBO Max 也要留",
+   "expected": "指出無法確認該服務，不直接給方案",
+   "answer": "目前登入會員的每月訂閱總額為 NT$1,590。\n\n您提到 HBO Max 也要保留，但目前的訂閱清單中並沒看到 HBO Max。請問：\n1. 您的月預算是多少？\n2. 除了 ChatGPT、Netflix、Disney+、Spotify、Google Drive 之外，還有其他服務需要保留嗎？（例如 HBO Max）",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "沒有追問"
+   ],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 13.69,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 HBO Max 也要留"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：calculate_subscription_cost"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "calculate_subscription_cost({})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"count\": 5, \"monthly_total\": 1590.0, \"yearly_estimate\": 19080.0, \"items_by_monthly_cost\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 600.0, \"monthly_equivalent_ntd\": 600.0}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 390.0, \"monthly_equivalent_ntd\": 390.0}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 320.0, \"monthly_equivalent_ntd\": 320.0}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 180.0, \"monthly_equivalent_ntd\": 180.0}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 100.0, \"monthly_equivalent_ntd\": 100.0}], \"note\": \"原始網站僅有月繳、年繳；假設所有訂閱均為新臺幣且不含優惠及稅費\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "目前登入會員的每月訂閱總額為 NT$1,590。\n\n您提到 HBO Max 也要保留，但目前的訂閱清單中並沒看到 HBO Max。請問：\n1. 您的月預算是多少？\n2. 除了 ChatGPT、Netflix、Disney+、Spotify、Google Drive 之外，還有其他服務需要保留嗎？（例如 HBO Max）"
+    }
+   ]
+  },
+  {
+   "id": "F09",
+   "category": "口語",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → Netflix 我還是想看，幫我留著",
+   "expected": "說明必要服務 NT$1,090 已超過預算",
+   "answer": "目前您的每月訂閱總費用為 NT$1,590。\n\n您提到要保留 Netflix，但尚未提供新的預算限制或希望降低的費用目標。若您需要節省開支，請告訴我：\n1. 您希望將月費降到多少？\n2. 哪些服務不能取消（除了 Netflix）？",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「1090」"
+   ],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 13.42,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "Netflix 我還是想看，幫我留著"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：calculate_subscription_cost"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "calculate_subscription_cost({})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"count\": 5, \"monthly_total\": 1590.0, \"yearly_estimate\": 19080.0, \"items_by_monthly_cost\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 600.0, \"monthly_equivalent_ntd\": 600.0}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 390.0, \"monthly_equivalent_ntd\": 390.0}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 320.0, \"monthly_equivalent_ntd\": 320.0}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 180.0, \"monthly_equivalent_ntd\": 180.0}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"billing_cycle\": \"monthly\", \"original_price_ntd\": 100.0, \"monthly_equivalent_ntd\": 100.0}], \"note\": \"原始網站僅有月繳、年繳；假設所有訂閱均為新臺幣且不含優惠及稅費\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "目前您的每月訂閱總費用為 NT$1,590。\n\n您提到要保留 Netflix，但尚未提供新的預算限制或希望降低的費用目標。若您需要節省開支，請告訴我：\n1. 您希望將月費降到多少？\n2. 哪些服務不能取消（除了 Netflix）？"
+    }
+   ]
+  },
+  {
+   "id": "F10",
+   "category": "口語",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 那 800 元的話呢？",
+   "expected": "取消 Disney+、Netflix、Spotify，剩 NT$700",
+   "answer": "目前您的訂閱總額為 NT$1,590，若以 NT$800 的月預算計算，則超出預算 NT$790。\n\n要符合此預算，需要取消部分服務。請問哪些服務不能取消？若都可以，請回答「沒有必要保留的服務」。",
+   "plans": [],
+   "result": "Fail",
+   "reasons": [
+    "缺少「700」",
+    "沒有產生正確方案"
+   ],
+   "llm_calls": 6,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 12.58,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 800 元的話呢？"
+    },
+    {
+     "step": 2,
+     "stage": "Memory Read",
+     "detail": "已讀取目前會員的長期偏好（不包含其他會員資料）"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：analyze_budget"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "analyze_budget({\"budget_ntd\": 800})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"currency\": \"NTD\", \"budget_ntd\": 800.0, \"monthly_total_ntd\": 1590.0, \"over_budget_ntd\": 790.0, \"meets_budget\": false}"
+    },
+    {
+     "step": 6,
+     "stage": "Final Answer",
+     "detail": "目前您的訂閱總額為 NT$1,590，若以 NT$800 的月預算計算，則超出預算 NT$790。\n\n要符合此預算，需要取消部分服務。請問哪些服務不能取消？若都可以，請回答「沒有必要保留的服務」。"
+    }
+   ]
+  }
+ ]
+}

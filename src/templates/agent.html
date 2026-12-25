@@ -18,7 +18,8 @@
 {% if result.plans %}<h3>已通過程式驗證的方案</h3>
 <table class="swtrace swplans"><thead><tr><th>方案</th><th>取消</th><th>每月節省</th><th>剩餘月費</th></tr></thead><tbody>
 {% for p in result.plans %}<tr><td>{{ loop.index }}</td><td>{{ p.cancel_services|join('、') }}</td><td>NT${{ '%g'|format(p.monthly_savings_ntd) }}</td><td>NT${{ '%g'|format(p.remaining_monthly_ntd) }}</td></tr>{% endfor %}
-</tbody></table>{% endif %}</div>
+</tbody></table>{% endif %}
+{% if result.conditions %}<p><small>本次條件：預算 NT${{ '%g'|format(result.conditions.budget_ntd) }}；保留 {{ result.conditions.protected_services|join('、') or '（無）' }}。可以接著調整，例如「某項服務也要留」或「預算改成 1300 元」。</small></p>{% endif %}</div>
 <div class="swbox"><h2>執行追蹤</h2><p>以下僅記錄外部可觀察的決策與工具執行，不顯示模型內部思考。{% if result.metrics %}LLM 呼叫 {{ result.metrics.llm_calls }} 次、工具呼叫 {{ result.metrics.tool_calls }} 次、耗時 {{ result.metrics.latency_s }} 秒。{% endif %}</p>
 <table class="swtrace"><thead><tr><th>Step</th><th>Event</th><th>Detail</th></tr></thead><tbody>
 {% for event in result.trace %}<tr><td>{{ event.step }}</td><td>{{ event.stage }}</td><td>{{ event.detail }}</td></tr>{% endfor %}

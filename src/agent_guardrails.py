@@ -90,6 +90,76 @@ def parse_protected(text, services, answering=False):
     return {'stated': stated, 'names': sorted(set(names)), 'complete': complete}
 
 
+KEEP = re.compile(r'(?<![不需必])(?:要|想)(?:保)?留(?!意|言)|(?<!不)需要(?:保)?留|(?:一定|必須|還是|也)(?:保)?留|留著|留下|(?<!必要)保留|不要動|別動|我還要|不想退')
+RELEASE = re.compile(r'不(?:用|必|需要|需|要|想|一定要)?(?:再)?(?:保)?留(?:著|下來|下)?|(?<!不)可(?:以)?取消|(?<!不)能取消|不需要了|不用了|不用$')
+KEEP_ONLY = re.compile(r'只(?:要|想|需要|需)?(?:保)?留')
+SPLIT = re.compile(r'[，,。；;！!？?\n]|但是|但|不過|而且')
+CHANGE_TO = re.compile(r'(?:改成|改為|改到|調成|調到|調整為|調整到|換成|提高到|增加到|放寬到|拉高到|降低到)[^\d]{0,6}?(\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*(?:天|個|項|週|年|%))')
+RELATIVE = re.compile(r'(多|增加|提高|加|少|減少|降低|降|減)(?:花|個)?\s*(?:NT\$|\$)?\s*(\d+(?:\.\d+)?)\s*(?:元|塊)')
+BARE_AMOUNT = re.compile(r'^(?:那)?\s*(?:NT\$|\$)?\s*(\d{3,})\s*(?:元|塊)?\s*(?:呢|可以|行|好了|夠|的話)')
+WHAT_IF = re.compile(r'(?:^|那|如果|若|要是)[^\d]{0,6}?(\d[\d,]*(?:\.\d+)?)\s*(?:元|塊)')
+
+
+def parse_revision(text, services, base, answering=False):
+    """Read how a follow-up turn changes the conditions of the last plan.
+
+    base is {'budget_ntd', 'protected_services'}. Returns the merged conditions
+    {'budget', 'names', 'complete'}, or None if the turn does not adjust the plan.
+    """
+    text = re.sub(r'(?<=\d),(?=\d{3})', '', text or '')      # "1,200" must survive the clause split
+    if re.search(r'偏好|夠用|夠嗎|超出多少|超過多少', text):
+        return None
+    active = {s.casefold(): s for s in services}
+    keep = {active[n.casefold()] for n in base['protected_services'] if n.casefold() in active}
+    changed, complete, carry, topic, only = False, True, [], [], False
+    step = RELATIVE.search(text)            # "預算降 200 元" is relative to the last plan
+    if step:
+        sign = 1 if step.group(1) in ('多', '增加', '提高', '加') else -1
+        budget = base['budget_ntd'] + sign * _num(step.group(2))
+        if budget <= 0:
+            return None
+    else:
+        budget = parse_budget(text, answering)
+    for clause in filter(None, (c.strip() for c in SPLIT.split(text))):
+        found, rest = _names_in(clause, services)
+        if budget is None and not found:
+            m = CHANGE_TO.search(clause) or WHAT_IF.search(clause) or BARE_AMOUNT.search(clause)
+            budget = _num(m.group(1)) if m else None
+        names = set(carry + found) or set(topic)     # "Netflix 我還想看，幫我留著"
+        topic = found
+        if re.search(r'除了|除', clause) and re.search(r'其他|其它|其餘|外', clause) and found:
+            keep, changed, only = set(found), True, True
+        elif KEEP_ONLY.search(clause) and names:
+            keep, changed, only = names, True, True
+        elif FREE_ALL.search(clause) and not carry + found:
+            if re.search(r'其他|其它|其餘', clause):
+                carry = []
+                continue        # "其他都可以取消" adds nothing to what is already kept
+            keep, changed = set(), True
+        elif RELEASE.search(clause) and not (PROTECT.search(RELEASE.sub('', clause)) or KEEP.search(RELEASE.sub('', clause))):
+            if names:
+                keep, changed = keep - names, True
+        elif PROTECT.search(clause) or KEEP.search(clause):
+            if names:
+                keep, changed = keep | names, True
+            elif not re.search(r'哪些|哪個|什麼', clause):
+                changed, complete = True, False      # a service we cannot match
+        elif found and not CONNECT.sub('', rest):
+            carry += found
+            continue
+        carry = []
+    if not changed and answering:
+        found, _ = _names_in(text, services)
+        if found:
+            keep, changed = keep | set(found), True
+    # Both conditions spelled out again without "也／改" is a new request, not an adjustment.
+    if budget is not None and changed and not only and not answering and not re.search(r'也|還|再|改|調|重新', text):
+        return None
+    if budget is None and not changed and not re.search(r'重新規劃|再規劃|重新算|再算一次|(?:換|別的|其他|另一)[^，。]{0,3}方案', text):
+        return None
+    return {'budget': base['budget_ntd'] if budget is None else budget, 'names': sorted(keep), 'complete': complete}
+
+
 def numbers_in(text):
     return {_num(x) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', text or '')}
 

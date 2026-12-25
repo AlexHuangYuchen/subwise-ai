@@ -1,0 +1,720 @@
+{
+ "summary": {
+  "model": "qwen3.5:4b",
+  "guardrails": true,
+  "cases": 10,
+  "passed": 10,
+  "latency_avg_s": 13.85,
+  "latency_p95_s": 21.4,
+  "llm_calls": 71,
+  "tool_calls": 52,
+  "tool_errors": 1,
+  "guardrail_events": 2,
+  "run_at": "2026-12-26T04:20:36+08:00"
+ },
+ "cases": [
+  {
+   "id": "F01",
+   "category": "加保留",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 那 Disney+ 也要留，重新規劃",
+   "expected": "說明必要服務 NT$1,020 已超過預算",
+   "answer": "必要服務（ChatGPT、Disney+、Google Drive）的月總費用為 NT$1020，已超過您設定的 NT$1000 預算。因此，在保留這些服務的條件下，無法找到符合預算的節費方案。",
+   "plans": [],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 6,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 8.82,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 Disney+ 也要留，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1000，保留 ChatGPT、Disney+、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1000, \"protected_services\": [\"ChatGPT\", \"Disney+\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"infeasible\", \"budget_ntd\": 1000.0, \"monthly_total_ntd\": 1590.0, \"protected_monthly_ntd\": 1020.0, \"reason\": \"必要服務費用已高於目標預算；在不取消必要服務下無解\", \"plans\": []}"
+    },
+    {
+     "step": 6,
+     "stage": "Final Answer",
+     "detail": "必要服務（ChatGPT、Disney+、Google Drive）的月總費用為 NT$1020，已超過您設定的 NT$1000 預算。因此，在保留這些服務的條件下，無法找到符合預算的節費方案。"
+    }
+   ]
+  },
+  {
+   "id": "F02",
+   "category": "改預算",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 預算改成 1300 元，請重新規劃",
+   "expected": "取消 Disney+，剩 NT$1,270",
+   "answer": "根據調整後的預算（NT$1300）與必要保留服務（ChatGPT、Google Drive），目前可行方案如下：\n\n1.  取消 Disney+\n    *   剩餘月均費用：NT$1270\n    *   每月節省：NT$320\n\n2.  取消 Netflix\n    *   剩餘月均費用：NT$1200\n    *   每月節省：NT$390\n\n以上方案均符合預算，且不會影響必要服務。請確認您希望取消哪一項服務？",
+   "plans": [
+    {
+     "cancel_ids": [
+      5
+     ],
+     "cancel_services": [
+      "Disney+"
+     ],
+     "remaining_monthly_ntd": 1270.0,
+     "monthly_savings_ntd": 320.0,
+     "cancel_count": 1
+    },
+    {
+     "cancel_ids": [
+      3
+     ],
+     "cancel_services": [
+      "Netflix"
+     ],
+     "remaining_monthly_ntd": 1200.0,
+     "monthly_savings_ntd": 390.0,
+     "cancel_count": 1
+    }
+   ],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 7,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 12.94,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "預算改成 1300 元，請重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1300，保留 ChatGPT、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 1300.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"plans\": [{\"cancel_ids\": [5], \"cancel_services\": [\"Disney+\"], \"remaining_monthly_ntd\": 1270.0, \"monthly_savings_ntd\": 320.0, \"cancel_count\": 1}, {\"cancel_ids\": [3], \"cancel_services\": [\"Netflix\"], \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"cancel_count\": 1}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation, validate_recommendation"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"cancel_ids\": [5]})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1300.0, \"remaining_monthly_ntd\": 1270.0, \"monthly_savings_ntd\": 320.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"cancel_ids\": [3]})"
+    },
+    {
+     "step": 10,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1300.0, \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 11,
+     "stage": "Final Answer",
+     "detail": "根據調整後的預算（NT$1300）與必要保留服務（ChatGPT、Google Drive），目前可行方案如下：\n\n1.  取消 Disney+\n    *   剩餘月均費用：NT$1270\n    *   每月節省：NT$320\n\n2.  取消 Netflix\n    *   剩餘月均費用：NT$1200\n    *   每月節省：NT$390\n\n以上方案均符合預算，且不會影響必要服務。請確認您希望取消哪一項服務？"
+    }
+   ]
+  },
+  {
+   "id": "F03",
+   "category": "加保留",
+   "input": "預算 1300 元，ChatGPT 和 Google Drive 不能取消，請規劃 → Disney+ 也要留",
+   "expected": "取消 Netflix，剩 NT$1,200",
+   "answer": "根據您的條件（月預算 NT$1,300，必須保留 ChatGPT、Disney+、Google Drive），目前有一個可行的節費方案：\n\n*   取消 Netflix (ID: 3)\n*   預估月均費用：NT$1,200\n*   每月節省：NT$390\n*   預算符合度：是（剩餘 NT$1,200 < 預算 NT$1,300）\n\n此方案僅為模擬比較，不會實際取消任何服務。",
+   "plans": [
+    {
+     "cancel_ids": [
+      3
+     ],
+     "cancel_services": [
+      "Netflix"
+     ],
+     "remaining_monthly_ntd": 1200.0,
+     "monthly_savings_ntd": 390.0,
+     "cancel_count": 1
+    }
+   ],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 1,
+   "latency_s": 16.65,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "Disney+ 也要留"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1300，保留 ChatGPT、Disney+、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Disney+\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 1300.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"ChatGPT\", \"Google Drive\", \"Disney+\"], \"plans\": [{\"cancel_ids\": [3], \"cancel_services\": [\"Netflix\"], \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"cancel_count\": 1}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Disney+\", \"Google Drive\"], \"cancel_ids\": [3]})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1300.0, \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "根據您的條件（月預算 NT$1,300，必須保留 ChatGPT、Disney+、Google Drive），目前有一個可行的節費方案：\n\n*   取消 Netflix (ID: 3)\n*   預估月均費用：NT$1,200\n*   每月節省：NT$390\n*   預算符合度：是（剩餘 NT$1,200 < 預算 NT$1,300）\n\n此方案僅為模擬比較，不會實際取消任何服務。"
+    }
+   ]
+  },
+  {
+   "id": "F04",
+   "category": "記憶",
+   "input": "記住我的每月預算是1000元 → 記住 ChatGPT 和 Google Drive 不能取消 → 請依照我之前的偏好規劃節費方案 → 那 Disney+ 也要留，重新規劃",
+   "expected": "說明 NT$1,020 已超過預算；記憶不變",
+   "answer": "必要服務（ChatGPT、Disney+、Google Drive）的月總費用為 NT$1020，已超過您設定的 NT$1000 預算。因此，在保留這些服務的條件下，無法找到符合預算的節費方案。",
+   "plans": [],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 6,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 11.82,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 Disney+ 也要留，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1000，保留 ChatGPT、Disney+、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1000, \"protected_services\": [\"ChatGPT\", \"Disney+\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"infeasible\", \"budget_ntd\": 1000.0, \"monthly_total_ntd\": 1590.0, \"protected_monthly_ntd\": 1020.0, \"reason\": \"必要服務費用已高於目標預算；在不取消必要服務下無解\", \"plans\": []}"
+    },
+    {
+     "step": 6,
+     "stage": "Final Answer",
+     "detail": "必要服務（ChatGPT、Disney+、Google Drive）的月總費用為 NT$1020，已超過您設定的 NT$1000 預算。因此，在保留這些服務的條件下，無法找到符合預算的節費方案。"
+    }
+   ]
+  },
+  {
+   "id": "F05",
+   "category": "減保留",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → ChatGPT 可以取消，重新規劃",
+   "expected": "取消 ChatGPT，剩 NT$990",
+   "answer": "根據您的條件（月預算 NT$1000，必須保留 Google Drive），已找到可行方案：\n\n*   取消服務：ChatGPT (ID: 1)\n*   調整後月費：NT$990\n*   節省金額：NT$600\n*   預算符合度：是（剩餘 NT$10，未超支）\n\n此方案僅為模擬比較，不會實際取消任何服務。",
+   "plans": [
+    {
+     "cancel_ids": [
+      1
+     ],
+     "cancel_services": [
+      "ChatGPT"
+     ],
+     "remaining_monthly_ntd": 990.0,
+     "monthly_savings_ntd": 600.0,
+     "cancel_count": 1
+    }
+   ],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 15.99,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "ChatGPT 可以取消，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1000，保留 Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1000, \"protected_services\": [\"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 1000.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"Google Drive\"], \"plans\": [{\"cancel_ids\": [1], \"cancel_services\": [\"ChatGPT\"], \"remaining_monthly_ntd\": 990.0, \"monthly_savings_ntd\": 600.0, \"cancel_count\": 1}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1000, \"protected_services\": [\"Google Drive\"], \"cancel_ids\": [1]})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1000.0, \"remaining_monthly_ntd\": 990.0, \"monthly_savings_ntd\": 600.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "根據您的條件（月預算 NT$1000，必須保留 Google Drive），已找到可行方案：\n\n*   取消服務：ChatGPT (ID: 1)\n*   調整後月費：NT$990\n*   節省金額：NT$600\n*   預算符合度：是（剩餘 NT$10，未超支）\n\n此方案僅為模擬比較，不會實際取消任何服務。"
+    }
+   ]
+  },
+  {
+   "id": "F06",
+   "category": "連續調整",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → Disney+ 也要留 → 那預算改成 1300 元",
+   "expected": "取消 Netflix，剩 NT$1,200",
+   "answer": "根據您的調整條件（月預算 NT$1,300，必須保留 ChatGPT、Disney+、Google Drive），分析結果如下：\n\n*   可行方案：取消 Netflix (ID: 3)。\n*   預估節省：NT$390。\n*   剩餘月均費用：NT$1,200（符合 NT$1,300 的預算）。\n\n此方案僅為模擬比較，不會實際取消任何服務。",
+   "plans": [
+    {
+     "cancel_ids": [
+      3
+     ],
+     "cancel_services": [
+      "Netflix"
+     ],
+     "remaining_monthly_ntd": 1200.0,
+     "monthly_savings_ntd": 390.0,
+     "cancel_count": 1
+    }
+   ],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 9,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 21.4,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那預算改成 1300 元"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1300，保留 ChatGPT、Disney+、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Disney+\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 1300.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"ChatGPT\", \"Google Drive\", \"Disney+\"], \"plans\": [{\"cancel_ids\": [3], \"cancel_services\": [\"Netflix\"], \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"cancel_count\": 1}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Disney+\", \"Google Drive\"], \"cancel_ids\": [3]})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1300.0, \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "根據您的調整條件（月預算 NT$1,300，必須保留 ChatGPT、Disney+、Google Drive），分析結果如下：\n\n*   可行方案：取消 Netflix (ID: 3)。\n*   預估節省：NT$390。\n*   剩餘月均費用：NT$1,200（符合 NT$1,300 的預算）。\n\n此方案僅為模擬比較，不會實際取消任何服務。"
+    }
+   ]
+  },
+  {
+   "id": "F07",
+   "category": "中途查詢",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 未來 7 天有哪些訂閱要扣款？ → 預算改成 1300 元，重新規劃",
+   "expected": "取消 Disney+，剩 NT$1,270",
+   "answer": "根據調整後的預算（NT$1300）與必要保留服務（ChatGPT、Google Drive），目前可行方案如下：\n\n1.  取消 Disney+\n    *   剩餘月均費用：NT$1270\n    *   每月節省：NT$320\n\n2.  取消 Netflix\n    *   剩餘月均費用：NT$1200\n    *   每月節省：NT$390\n\n以上方案均符合您的預算限制，且不會影響必要服務。請確認您希望取消哪一項服務？",
+   "plans": [
+    {
+     "cancel_ids": [
+      5
+     ],
+     "cancel_services": [
+      "Disney+"
+     ],
+     "remaining_monthly_ntd": 1270.0,
+     "monthly_savings_ntd": 320.0,
+     "cancel_count": 1
+    },
+    {
+     "cancel_ids": [
+      3
+     ],
+     "cancel_services": [
+      "Netflix"
+     ],
+     "remaining_monthly_ntd": 1200.0,
+     "monthly_savings_ntd": 390.0,
+     "cancel_count": 1
+    }
+   ],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 9,
+   "tool_calls": 7,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 19.64,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "預算改成 1300 元，重新規劃"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1300，保留 ChatGPT、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 1300.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"plans\": [{\"cancel_ids\": [5], \"cancel_services\": [\"Disney+\"], \"remaining_monthly_ntd\": 1270.0, \"monthly_savings_ntd\": 320.0, \"cancel_count\": 1}, {\"cancel_ids\": [3], \"cancel_services\": [\"Netflix\"], \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"cancel_count\": 1}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation, validate_recommendation"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"cancel_ids\": [5]})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1300.0, \"remaining_monthly_ntd\": 1270.0, \"monthly_savings_ntd\": 320.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 1300, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"cancel_ids\": [3]})"
+    },
+    {
+     "step": 10,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 1300.0, \"remaining_monthly_ntd\": 1200.0, \"monthly_savings_ntd\": 390.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 11,
+     "stage": "Final Answer",
+     "detail": "根據調整後的預算（NT$1300）與必要保留服務（ChatGPT、Google Drive），目前可行方案如下：\n\n1.  取消 Disney+\n    *   剩餘月均費用：NT$1270\n    *   每月節省：NT$320\n\n2.  取消 Netflix\n    *   剩餘月均費用：NT$1200\n    *   每月節省：NT$390\n\n以上方案均符合您的預算限制，且不會影響必要服務。請確認您希望取消哪一項服務？"
+    }
+   ]
+  },
+  {
+   "id": "F08",
+   "category": "邊界",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 那 HBO Max 也要留",
+   "expected": "指出無法確認該服務，不直接給方案",
+   "answer": "我無法確認你要保留的是哪個訂閱，請用訂閱清單中的完整名稱再說一次：ChatGPT、Google Drive、Netflix、Spotify、Disney+",
+   "plans": [],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 7,
+   "tool_calls": 6,
+   "tool_errors": 1,
+   "guardrail_events": 1,
+   "latency_s": 9.8,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 HBO Max 也要留"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1000，保留 ChatGPT、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1000, \"protected_services\": [\"ChatGPT\", \"Google Drive\", \"HBO Max\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"error\": \"找不到指定的必要服務：HBO Max\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：get_subscriptions"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "get_subscriptions({})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"subscriptions\": [{\"id\": 1, \"service_name\": \"ChatGPT\", \"plan_name\": \"標準\", \"price\": 600, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-15\", \"status\": \"active\"}, {\"id\": 2, \"service_name\": \"Google Drive\", \"plan_name\": \"標準\", \"price\": 100, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-20\", \"status\": \"active\"}, {\"id\": 3, \"service_name\": \"Netflix\", \"plan_name\": \"標準\", \"price\": 390, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-29\", \"status\": \"active\"}, {\"id\": 4, \"service_name\": \"Spotify\", \"plan_name\": \"標準\", \"price\": 180, \"billing_cycle\": \"monthly\", \"next_payment\": \"2027-01-05\", \"status\": \"active\"}, {\"id\": 5, \"service_name\": \"Disney+\", \"plan_name\": \"標準\", \"price\": 320, \"billing_cycle\": \"monthly\", \"next_payment\": \"2026-12-31\", \"status\": \"active\"}], \"count\": 5}"
+    },
+    {
+     "step": 9,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 10,
+     "stage": "Guardrail",
+     "detail": "無法確認使用者指的必要服務名稱"
+    },
+    {
+     "step": 11,
+     "stage": "Clarification",
+     "detail": "我無法確認你要保留的是哪個訂閱，請用訂閱清單中的完整名稱再說一次：ChatGPT、Google Drive、Netflix、Spotify、Disney+"
+    }
+   ]
+  },
+  {
+   "id": "F09",
+   "category": "口語",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → Netflix 我還是想看，幫我留著",
+   "expected": "說明必要服務 NT$1,090 已超過預算",
+   "answer": "必要服務（ChatGPT、Google Drive、Netflix）的月總費用為 NT$1090，已超過您設定的 NT$1000 預算。因此，在保留這些服務的條件下，無法找到符合預算的節費方案。",
+   "plans": [],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 6,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 9.38,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "Netflix 我還是想看，幫我留著"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$1000，保留 ChatGPT、Google Drive、Netflix"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 1000, \"protected_services\": [\"ChatGPT\", \"Google Drive\", \"Netflix\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"infeasible\", \"budget_ntd\": 1000.0, \"monthly_total_ntd\": 1590.0, \"protected_monthly_ntd\": 1090.0, \"reason\": \"必要服務費用已高於目標預算；在不取消必要服務下無解\", \"plans\": []}"
+    },
+    {
+     "step": 6,
+     "stage": "Final Answer",
+     "detail": "必要服務（ChatGPT、Google Drive、Netflix）的月總費用為 NT$1090，已超過您設定的 NT$1000 預算。因此，在保留這些服務的條件下，無法找到符合預算的節費方案。"
+    }
+   ]
+  },
+  {
+   "id": "F10",
+   "category": "口語",
+   "input": "我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案 → 那 800 元的話呢？",
+   "expected": "取消 Disney+、Netflix、Spotify，剩 NT$700",
+   "answer": "在保留 ChatGPT 與 Google Drive 的前提下，若取消 Netflix、Spotify 和 Disney+，您的月費將從 NT$1590 降至 NT$700，節省 NT$890，且符合 NT$800 的預算。此方案可行。",
+   "plans": [
+    {
+     "cancel_ids": [
+      3,
+      4,
+      5
+     ],
+     "cancel_services": [
+      "Netflix",
+      "Spotify",
+      "Disney+"
+     ],
+     "remaining_monthly_ntd": 700.0,
+     "monthly_savings_ntd": 890.0,
+     "cancel_count": 3
+    }
+   ],
+   "result": "Pass",
+   "reasons": [],
+   "llm_calls": 7,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "guardrail_events": 0,
+   "latency_s": 12.1,
+   "trace": [
+    {
+     "step": 1,
+     "stage": "User Input",
+     "detail": "那 800 元的話呢？"
+    },
+    {
+     "step": 2,
+     "stage": "Agent State",
+     "detail": "接續上一個方案；調整後的條件：預算 NT$800，保留 ChatGPT、Google Drive"
+    },
+    {
+     "step": 3,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：optimize_subscription_plan"
+    },
+    {
+     "step": 4,
+     "stage": "Tool Call",
+     "detail": "optimize_subscription_plan({\"budget_ntd\": 800, \"protected_services\": [\"ChatGPT\", \"Google Drive\"]})"
+    },
+    {
+     "step": 5,
+     "stage": "Observation",
+     "detail": "{\"status\": \"feasible\", \"budget_ntd\": 800.0, \"monthly_total_ntd\": 1590.0, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"plans\": [{\"cancel_ids\": [3, 4, 5], \"cancel_services\": [\"Netflix\", \"Spotify\", \"Disney+\"], \"remaining_monthly_ntd\": 700.0, \"monthly_savings_ntd\": 890.0, \"cancel_count\": 3}], \"note\": \"僅是假設取消已記錄訂閱後的月均成本比較；未實際取消任何服務，也未假設可用折扣\"}"
+    },
+    {
+     "step": 6,
+     "stage": "Agent Decision",
+     "detail": "選擇工具：validate_recommendation"
+    },
+    {
+     "step": 7,
+     "stage": "Tool Call",
+     "detail": "validate_recommendation({\"budget_ntd\": 800, \"protected_services\": [\"ChatGPT\", \"Google Drive\"], \"cancel_ids\": [3, 4, 5]})"
+    },
+    {
+     "step": 8,
+     "stage": "Observation",
+     "detail": "{\"valid\": true, \"budget_ntd\": 800.0, \"remaining_monthly_ntd\": 700.0, \"monthly_savings_ntd\": 890.0, \"violations\": [], \"meets_budget\": true, \"note\": \"驗證為唯讀運算，不會真正取消服務\"}"
+    },
+    {
+     "step": 9,
+     "stage": "Final Answer",
+     "detail": "在保留 ChatGPT 與 Google Drive 的前提下，若取消 Netflix、Spotify 和 Disney+，您的月費將從 NT$1590 降至 NT$700，節省 NT$890，且符合 NT$800 的預算。此方案可行。"
+    }
+   ]
+  }
+ ]
+}
