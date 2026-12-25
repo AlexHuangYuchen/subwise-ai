@@ -28,7 +28,7 @@ def _connect(db_path):
 
 
 def init_memory(db_path):
-    """Idempotent schema initialization; works with existing SubTrack SQLite."""
+    """Idempotent schema initialization; uses the same SQLite file as the website."""
     with closing(_connect(db_path)) as c:
         c.execute('''CREATE TABLE IF NOT EXISTS agent_preferences (
             user_id INTEGER PRIMARY KEY,

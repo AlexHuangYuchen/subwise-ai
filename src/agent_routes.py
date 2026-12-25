@@ -1,4 +1,4 @@
-"""Flask Blueprint with CSRF inherited from original Flask-WTF integration."""
+"""Flask Blueprint for the Agent page; shares the login session and CSRF protection of the site."""
 import os
 from flask import Blueprint,current_app,redirect,render_template,request,session,url_for
 import llm_client

@@ -563,7 +563,7 @@ def import_subscriptions():
     return render_template("import.html", errors=errors)
 
 
-# SubWise AI Agent Blueprint：使用既有 Flask Session 與 CSRFProtect
+# SubWise AI Agent Blueprint：共用網站的 Flask Session 與 CSRFProtect
 from agent_routes import agent_bp
 app.register_blueprint(agent_bp)
 

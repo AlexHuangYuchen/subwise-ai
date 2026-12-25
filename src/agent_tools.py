@@ -64,7 +64,7 @@ def _cost_rows(db_path,user_id):
     return items,total
 
 def calculate_subscription_cost(db_path,user_id):
-    """Monthly/yearly estimates using Decimal; original site's monthly/yearly only."""
+    """Monthly/yearly estimates using Decimal; the site supports monthly/yearly only."""
     rows,total=_cost_rows(db_path,user_id)
     rows.sort(key=lambda x:(-x['_exact'],x['id']))
     return {'currency':'NTD','count':len(rows),'monthly_total':display(total),
