@@ -93,6 +93,14 @@ class WebTests(unittest.TestCase):
                 patch.object(send_reminders, 'send_email', side_effect=[OSError(), None]) as send:
             for _ in range(3): send_reminders.main()
         self.assertEqual(send.call_count, 2)     # failed, sent, then skipped
+        today = datetime.now(ZoneInfo('Asia/Taipei')).date()
+        rows = ''.join(f'S{n},A,100,monthly,{today + timedelta(days=n)}\n' for n in range(10))
+        self.post(c, '/import', file=(io.BytesIO((HEAD + rows).encode()), 'x.csv'))
+        with patch.object(send_reminders, 'DB_PATH', Path(web.DB_PATH)), patch.object(send_reminders, 'GMAIL_USER', 'x'), \
+                patch.object(send_reminders, 'GMAIL_PASSWORD', 'x'), patch('builtins.print'), \
+                patch.object(send_reminders, 'send_email') as send:
+            send_reminders.main()
+        self.assertEqual(sorted(k.kwargs['days_left'] for k in send.call_args_list), [0, 1, 2, 3, 7])
 
     def test_import_is_all_or_nothing(self):
         a = self.member('a@example.com')

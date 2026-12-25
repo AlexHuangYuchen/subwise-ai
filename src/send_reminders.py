@@ -23,7 +23,7 @@ GMAIL_PASSWORD = os.getenv("GMAIL_APP_PASSWORD")
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 
-REMINDER_DAYS = {7, 3, 1, 0}
+REMINDER_DAYS = {7, 3, 2, 1, 0}
 
 
 # ===== 寄送 Email =====
