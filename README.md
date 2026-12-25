@@ -14,6 +14,29 @@
 | `documents/02_技術報告文件` | How |
 | `documents/03_自我評估報告` | 20 個測試案例、10 個保留案例、10 個接續討論案例與檢討 |
 
+## 快速開始
+
+網站和模型都在執行者自己的電腦上運作，沒有公開網址。第一次使用請照以下步驟，之後只需要做第 3、4 步。
+
+1. 安裝 Podman 與 Ollama（見下方「1. 安裝」）。
+2. 在 GitHub 頁面按 **Code → Download ZIP** 並解壓縮，或使用 `git clone https://github.com/AlexHuangYuchen/subwise-ai-agent.git`。
+3. 開啟有 `start.ps1` 的資料夾，在空白處按右鍵選「在終端機中開啟」，執行：
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\start.ps1 -Demo
+   ```
+
+   第一次會自動下載模型（約 3.4 GB）、建立 Podman machine 並建置映像，需要等待一段時間。看到 `SubWise AI is ready` 就完成了。
+4. 用瀏覽器開啟 <http://127.0.0.1:5004>，以 `student@example.com`／`subwise-demo` 登入，再按「開啟 SubWise AI 訂閱分析 Agent」。
+
+可以依序輸入這三句試用：
+
+```text
+我想把月費降到 1000 元，ChatGPT 和 Google Drive 不能取消，請規劃方案
+那 Disney+ 也要留
+預算改成 1300 元
+```
+
 ## 系統需求
 
 - Windows 11 + WSL2（其他作業系統未測試）
@@ -22,11 +45,25 @@
 
 Python 套件列在 `requirements.txt`，建置映像時會自動安裝。
 
-## 1. 安裝與下載模型
+## 1. 安裝
+
+需要先有 WSL2。執行 `wsl --status` 若顯示尚未安裝，請以系統管理員身分開啟 PowerShell 執行下列指令，再重新開機：
+
+```powershell
+wsl --install --no-distribution
+```
+
+安裝 Podman 與 Ollama，完成後開啟 Ollama：
+
+```powershell
+winget install --id RedHat.Podman --exact --source winget
+```
 
 ```powershell
 winget install --id Ollama.Ollama --exact --source winget
 ```
+
+模型會在第一次執行 `start.ps1` 時自動下載，也可以先手動下載：
 
 ```powershell
 ollama pull qwen3.5:4b
@@ -51,15 +88,19 @@ Copy-Item agent.env.example agent.env
 
 ## 3. 建置與執行
 
-先確認 Ollama 已開啟，再於專案根目錄執行：
+在專案根目錄執行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-腳本會啟動 Podman machine、建置映像、接通容器與 Ollama，最後啟動網站。看到 `SubWise AI is ready` 就完成了。修改程式後加上 `-Build` 重新建置。
+腳本會確認 Ollama 與模型、建立並啟動 Podman machine、建置映像、接通容器與 Ollama，最後啟動網站。看到 `SubWise AI is ready` 就完成了。
 
-若尚未建立過 Podman machine，請先執行一次 `podman machine init`。
+| 參數 | 用途 |
+|---|---|
+| `-Demo` | 同時建立示範帳號與訂閱資料，可重複執行 |
+| `-Build` | 修改程式後重新建置映像 |
+| `-Port 5005` | 改用其他埠 |
 
 只想建置映像：
 
@@ -67,7 +108,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 podman build -t subwise:hw4 -f Containerfile .
 ```
 
-第一次使用時，建立示範資料：
+網站啟動後，也可以單獨建立示範資料：
 
 ```powershell
 podman exec subwise python seed_demo.py
@@ -122,7 +163,10 @@ podman exec subwise python evaluation/run_eval.py --fresh
 | 狀況 | 處理方式 |
 |---|---|
 | 無法連線到 Ollama | 開啟 Ollama 後重新執行 `start.ps1`；電腦睡眠後連線中斷也用同樣方式恢復 |
-| 模型尚未下載 | 執行 `ollama pull qwen3.5:4b` |
+| 模型下載失敗 | 確認網路後執行 `ollama pull qwen3.5:4b`，再重新執行 `start.ps1` |
+| 找不到 `podman` 或 `ollama` | 確認已安裝，關閉 PowerShell 後重新開啟 |
+| Podman machine 無法建立 | 確認 WSL2 已安裝並重新開機過；執行 `wsl --status` 檢查 |
+| 顯示需要 rootless machine | 執行 `podman machine stop`，再執行 `podman machine set --rootful=false` |
 | 回應很慢或逾時 | 關閉占用顯示卡的程式，或調大 `OLLAMA_TIMEOUT` |
 | 網站沒有回應 | 執行 `podman logs subwise` 查看錯誤 |
 | 5004 埠已被占用 | `start.ps1` 後面加上 `-Port 5005` |
