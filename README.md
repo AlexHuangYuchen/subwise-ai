@@ -19,7 +19,7 @@
 網站和模型都在執行者自己的電腦上運作，沒有公開網址。第一次使用請照以下步驟，之後只需要做第 3、4 步。
 
 1. 安裝 Podman 與 Ollama（見下方「1. 安裝」）。
-2. 在 GitHub 頁面按 **Code → Download ZIP** 並解壓縮，或使用 `git clone https://github.com/AlexHuangYuchen/subwise-ai-agent.git`。
+2. 在 GitHub 頁面按 **Code → Download ZIP** 並解壓縮，或使用 `git clone https://github.com/AlexHuangYuchen/subwise-ai.git`。
 3. 開啟有 `start.ps1` 的資料夾，在空白處按右鍵選「在終端機中開啟」，執行：
 
    ```powershell
